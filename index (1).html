@@ -1,0 +1,575 @@
+<title>Sealed midnight letter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A letter writer that seals a note until a chosen time, usually midnight. The writer enters a name, a message and an unlock time, then gets a link. The recipient sees a wax-sealed envelope with a countdown, and the letter opens when the time arrives. Useful for New Year notes, anniversaries and birthday surprises. Similar to a time-locked letter or a future letter.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single centered column on a night-time desk. Dark-only, so the
+   palette is committed to one look: deep navy night, lamp-warm glow, paper
+   cream for the letter, and a wax-red seal. */
+:root {
+  --night: #0c1024;
+  --night-2: #161c3a;
+  --glow: #f2b25c;
+  --paper: #f6ecd8;
+  --paper-edge: #e7d7b6;
+  --ink: #2b2118;
+  --wax: #a8302b;
+  --wax-hi: #c94b43;
+  --fg: #f4efe4;
+  --muted: #9ba4c9;
+  --line: rgba(244, 239, 228, 0.14);
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --hand: "Caveat", "Segoe Script", "Comic Sans MS", cursive;
+  --ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--night);
+  color: var(--fg);
+  font-family: var(--ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+html { min-height: 100%; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 40% at 50% 0%, rgba(242, 178, 92, 0.22), transparent 70%),
+    linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+}
+main {
+  max-width: 440px;
+  margin: 0 auto;
+  padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+h1 {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(30px, 8vw, 40px);
+  line-height: 1.12;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+.lede {
+  color: var(--muted);
+  margin: 0 0 28px;
+  max-width: 34ch;
+}
+.kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--glow);
+  margin: 0 0 10px;
+}
+
+/* ---------- Compose form ---------- */
+form { display: grid; gap: 18px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row > * { min-width: 0; }
+label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+input, textarea {
+  font: inherit;
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+input::placeholder, textarea::placeholder { color: rgba(155, 164, 201, 0.55); }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+textarea {
+  min-height: 170px;
+  resize: vertical;
+  font-family: var(--hand);
+  font-size: 24px;
+  line-height: 1.25;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper-edge);
+  border-radius: 4px;
+  padding: 14px 16px;
+}
+textarea::placeholder { color: rgba(43, 33, 24, 0.45); }
+.count { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.hint { font-size: 12px; color: var(--muted); margin: -10px 0 0; }
+.error { color: #ffb4a8; font-size: 14px; margin: 0; min-height: 1em; }
+.btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 14px 18px;
+  border-radius: 999px;
+  background: var(--wax);
+  color: #fff6ec;
+  box-shadow: 0 8px 24px rgba(168, 48, 43, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 160ms ease, background 160ms ease;
+}
+.btn:hover { background: var(--wax-hi); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost {
+  background: transparent;
+  color: var(--glow);
+  box-shadow: none;
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+.btn.ghost:hover { background: rgba(255, 255, 255, 0.04); }
+
+/* ---------- Envelope ---------- */
+.stage { display: grid; justify-items: center; gap: 22px; margin-top: 8px; }
+.envelope {
+  position: relative;
+  width: min(300px, 80vw);
+  aspect-ratio: 1.5 / 1;
+  background: linear-gradient(160deg, #f8f0de, #e9dbbb);
+  border-radius: 6px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(120, 90, 40, 0.18);
+  max-width: 100%;
+}
+.envelope .flap {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 56%;
+  background: linear-gradient(180deg, #f3e7cc, #e4d3ac);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 900ms cubic-bezier(.4, .1, .2, 1);
+  z-index: 2;
+}
+.envelope.open .flap { transform: rotateX(180deg); }
+.envelope .seal {
+  position: absolute;
+  left: 50%; top: 52%;
+  width: 62px; height: 62px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--wax-hi), var(--wax) 60%, #6e1d1a);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 230, 210, 0.85);
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 22px;
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.envelope.open .seal { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+.envelope .ribbon {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 47%, rgba(111, 170, 150, 0.65) 47%, rgba(111, 170, 150, 0.65) 53%, transparent 53%),
+    linear-gradient(0deg, transparent 47%, rgba(111, 170, 150, 0.65) 47%, rgba(111, 170, 150, 0.65) 53%, transparent 53%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.envelope.open .ribbon { opacity: 0; transition: opacity 500ms ease; }
+
+.timer { text-align: center; }
+.timer .label { font-family: var(--hand); font-size: 26px; color: var(--glow); margin: 0; }
+.timer .clock {
+  font-size: clamp(34px, 10vw, 46px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  margin: 2px 0 4px;
+}
+.timer .when { font-size: 14px; color: var(--muted); margin: 0; }
+
+.share { display: grid; gap: 10px; width: 100%; }
+.share input { font-size: 13px; color: var(--muted); }
+
+/* ---------- Revealed letter ---------- */
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 28px 26px 30px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  background-image: linear-gradient(transparent 0 31px, rgba(120, 90, 40, 0.14) 31px 32px);
+  background-size: 100% 32px;
+  animation: rise 900ms cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: 500ms;
+  position: relative;
+}
+.paper .to { font-family: var(--hand); font-size: 34px; font-weight: 700; margin: 0 0 6px; line-height: 1.1; }
+.paper .body {
+  font-family: var(--hand);
+  font-size: 26px;
+  line-height: 32px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.paper .from { font-family: var(--hand); font-size: 30px; font-weight: 700; text-align: right; margin: 14px 0 0; }
+.paper .ps { font-family: var(--hand); font-size: 20px; color: var(--wax); margin: 18px 0 0; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reveal-stage { display: grid; gap: 26px; justify-items: center; }
+.reveal-stage .paper { width: 100%; box-sizing: border-box; }
+
+.note { font-size: 12px; color: var(--muted); margin: 26px 0 0; text-align: center; }
+.back { display: block; text-align: center; margin: 22px auto 0; color: var(--glow); font-size: 14px; }
+
+.site-link { text-align: center; margin: 36px 0 0; font-size: 14px; }
+.site-link a { color: var(--glow); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+.site-link a:hover { border-bottom-color: var(--glow); }
+
+.music {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--glow);
+  background: rgba(12, 16, 36, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.music:hover { border-color: var(--glow); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@media (max-width: 380px) {
+  .row { grid-template-columns: 1fr; }
+}
+.sealed-eyes{width:100%;display:grid;gap:12px;justify-items:center}.sealed-eyes iframe{width:100%;height:520px;border:0;border-radius:6px;background:#050514}
+</style>
+
+<main>
+  <!-- Compose -->
+  <section id="compose" aria-labelledby="compose-title">
+    <p class="kicker">New Year, sealed</p>
+    <h1 id="compose-title">Write a letter they can’t open until midnight.</h1>
+    <p class="lede">Seal it, send the link, and let the countdown do the rest.</p>
+
+    <form id="composeForm" novalidate>
+      <div class="row">
+        <label>To
+          <input id="toName" name="to" type="text" maxlength="40" placeholder="Claire" autocomplete="off">
+        </label>
+        <label>From
+          <input id="fromName" name="from" type="text" maxlength="40" placeholder="Leo" autocomplete="off">
+        </label>
+      </div>
+
+      <label>Your letter
+        <textarea id="letterText" name="letter" maxlength="1200" placeholder="the thing you want them to read first…"></textarea>
+      </label>
+      <div class="count"><span id="charCount">0</span> / 1200</div>
+
+      <label>Opens at
+        <input id="unlockAt" name="unlock" type="datetime-local">
+      </label>
+      <p class="hint">Defaults to the next midnight on this device’s clock.</p>
+
+      <p id="composeError" class="error" role="alert"></p>
+      <button class="btn" type="submit">Seal it</button>
+    </form>
+  </section>
+
+  <!-- Sealed: countdown -->
+  <section id="sealed" hidden aria-labelledby="sealed-title">
+    <p class="kicker">Sealed for <span id="sealedTo">you</span></p>
+    <h1 id="sealed-title">Not yet.</h1>
+    <div class="stage">
+      <div class="envelope" id="envSealed" aria-hidden="true">
+        <div class="ribbon"></div>
+        <div class="flap"></div>
+        <div class="seal">✦</div>
+      </div>
+      <div class="timer" aria-live="off">
+        <p class="label">opens at midnight</p>
+        <p class="clock" id="clock">00:00:00</p>
+        <p class="when" id="when"></p>
+      </div>
+      <div class="share">
+        <button class="btn ghost" id="copyBtn" type="button">Copy link</button>
+        <input id="shareUrl" type="text" readonly aria-label="Share link">
+        <p class="note">Keep this tab open or come back later. The letter appears here once the time passes.</p>
+      </div>
+    </div>
+    <a class="back" href="#" data-new>Write another letter</a>
+  </section>
+
+  <!-- Revealed -->
+  <section id="reveal" hidden aria-labelledby="reveal-title">
+    <p class="kicker">It’s open</p>
+    <h1 id="reveal-title">Here it is.</h1>
+    <div class="reveal-stage">
+      <div class="envelope open" id="envOpen" aria-hidden="true">
+        <div class="ribbon"></div>
+        <div class="flap"></div>
+      </div>
+      <article class="paper" aria-label="Letter">
+        <p class="to" id="revTo"></p>
+        <p class="body" id="revBody"></p>
+        <p class="from" id="revFrom"></p>
+        <p class="ps" id="revPs" hidden></p>
+      </article>
+      <div class="sealed-eyes">
+        <iframe src="eyes.html" title="ASCII eyes" loading="lazy"></iframe>
+        <a class="site-link" href="eyes.html" target="_blank" rel="noopener">Open ASCII eyes →</a>
+      </div>
+    </div>
+    <a class="back" href="#" data-new>Write your own</a>
+  </section>
+  <p class="site-link" id="siteLink" hidden><a href="https://ashvinikumar3.github.io/Anchal3/" target="_blank" rel="noopener">Open Anchal3 website →</a></p>
+</main>
+
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+<button class="music" id="musicBtn" type="button" aria-pressed="false">Play music</button>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX_TEXT = 1200;
+  var state = { token: null, payload: null, timer: null };
+
+  // ---- Token encoding -------------------------------------------------
+  // The whole letter lives in the link fragment (never sent to a server).
+  // Alphabet is URL-safe and avoids '_' so the fragment stays a plain token.
+  function encodeToken(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, ".").replace(/=+$/, "");
+  }
+  function decodeToken(token) {
+    var b64 = token.replace(/-/g, "+").replace(/\./g, "/");
+    while (b64.length % 4) b64 += "=";
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  // ---- Small helpers --------------------------------------------------
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function localInputValue(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function nextMidnight() {
+    var d = new Date();
+    d.setHours(24, 0, 0, 0);
+    return d;
+  }
+  function formatWhen(ms) {
+    try {
+      return new Date(ms).toLocaleString(undefined, {
+        weekday: "short", day: "numeric", month: "short",
+        hour: "numeric", minute: "2-digit"
+      });
+    } catch (_) {
+      return new Date(ms).toString();
+    }
+  }
+  function formatRemaining(ms) {
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    return pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+  // Visit counter for the P.S. line. Per-browser only, so it is a convenience.
+  function storageKey(token) { return "sealed-visits:" + token.slice(0, 40); }
+  function readVisits(token) {
+    try { return parseInt(localStorage.getItem(storageKey(token)), 10) || 0; } catch (_) { return 0; }
+  }
+  function bumpVisits(token) {
+    var n = readVisits(token) + 1;
+    try { localStorage.setItem(storageKey(token), String(n)); } catch (_) {}
+    return n;
+  }
+
+  function show(name) {
+    ["compose", "sealed", "reveal"].forEach(function (k) {
+      $(k).hidden = (k !== name);
+    });
+  }
+  function stopTimer() {
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  }
+
+  // ---- Views ----------------------------------------------------------
+  function renderSealed() {
+    var p = state.payload;
+    $("sealedTo").textContent = p.t || "you";
+    $("when").textContent = "Opens " + formatWhen(p.u);
+    $("shareUrl").value = location.href;
+    show("sealed");
+    tick();
+    stopTimer();
+    state.timer = setInterval(tick, 250);
+  }
+  function tick() {
+    var p = state.payload;
+    if (!p) return;
+    var left = p.u - Date.now();
+    if (left <= 0) {
+      stopTimer();
+      route();
+      return;
+    }
+    $("clock").textContent = formatRemaining(left);
+  }
+  function renderReveal() {
+    var p = state.payload;
+    stopTimer();
+    $("revTo").textContent = p.t ? p.t + "," : "";
+    $("revBody").textContent = p.m || "";
+    $("revFrom").textContent = p.f ? "— " + p.f : "";
+    var visits = readVisits(state.token);
+    var ps = $("revPs");
+    if (visits > 1) {
+      ps.textContent = "p.s. you tried to open this " + (visits - 1) +
+        " time" + (visits - 1 === 1 ? "" : "s") + " before midnight";
+      ps.hidden = false;
+    } else {
+      ps.hidden = true;
+    }
+    $("siteLink").hidden = false;
+    $("envOpen").classList.add("open");
+    show("reveal");
+  }
+
+  // ---- Router ---------------------------------------------------------
+  function route() {
+    var h = location.hash.slice(1);
+    if (!h || h.charAt(0) !== "L" || h.length < 4) {
+      stopTimer();
+      state.token = null;
+      state.payload = null;
+      show("compose");
+      return;
+    }
+    var token = h.slice(1);
+    var p;
+    try {
+      p = decodeToken(token);
+      if (!p || typeof p.u !== "number" || typeof p.m !== "string") throw new Error("bad");
+    } catch (_) {
+      stopTimer();
+      show("compose");
+      $("composeError").textContent = "That link is broken or incomplete. Write a new letter below.";
+      return;
+    }
+    state.token = token;
+    state.payload = p;
+    if (Date.now() < p.u) {
+      bumpVisits(token);
+      renderSealed();
+    } else {
+      renderReveal();
+    }
+  }
+
+  // ---- Compose --------------------------------------------------------
+  var letter = $("letterText");
+  var unlock = $("unlockAt");
+  unlock.value = localInputValue(nextMidnight());
+  unlock.min = localInputValue(new Date(Date.now() + 60000));
+
+  letter.addEventListener("input", function () {
+    $("charCount").textContent = String(letter.value.length);
+  });
+
+  $("composeForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var err = $("composeError");
+    err.textContent = "";
+    var text = letter.value.replace(/\s+$/, "");
+    var to = $("toName").value.trim();
+    var from = $("fromName").value.trim();
+    if (!text) { err.textContent = "Write something for them to read."; letter.focus(); return; }
+    if (text.length > MAX_TEXT) { err.textContent = "Keep the letter under " + MAX_TEXT + " characters."; return; }
+    var when = unlock.value ? new Date(unlock.value) : null;
+    if (!when || isNaN(when.getTime())) { err.textContent = "Pick a time to open the letter."; return; }
+    if (when.getTime() <= Date.now() + 30000) {
+      err.textContent = "Pick a time at least a minute from now.";
+      return;
+    }
+    var token = encodeToken({ t: to, f: from, m: text, u: when.getTime() });
+    location.hash = "L" + token;
+    // hashchange normally routes; route directly in case it does not fire.
+    if (!state.payload || state.token !== token) route();
+  });
+
+  // ---- Share ----------------------------------------------------------
+  $("copyBtn").addEventListener("click", function () {
+    var btn = this;
+    var url = location.href;
+    var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy link"; }, 1600); };
+    var fallback = function () {
+      var box = $("shareUrl");
+      box.focus();
+      box.select();
+      btn.textContent = "Press Ctrl+C to copy";
+    };
+    try {
+      navigator.clipboard.writeText(url).then(done, fallback);
+    } catch (_) {
+      fallback();
+    }
+  });
+
+  document.querySelectorAll("[data-new]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      location.hash = "";
+      route();
+    });
+  });
+
+  // Background music. Starts only from a tap, since browsers block autoplay.
+  var bgm = $("bgm");
+  var musicBtn = $("musicBtn");
+  musicBtn.addEventListener("click", function () {
+    if (bgm.paused) {
+      try {
+        var p = bgm.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (_) {}
+      musicBtn.textContent = "Pause music";
+      musicBtn.setAttribute("aria-pressed", "true");
+    } else {
+      bgm.pause();
+      musicBtn.textContent = "Play music";
+      musicBtn.setAttribute("aria-pressed", "false");
+    }
+  });
+
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
